@@ -17,6 +17,8 @@ export interface Sat {
   kisaVjer: number;
   /** Padavine u tom satu, mm. */
   kisaMm: number;
+  /** Novi snijeg u tom satu, cm. Starije spremljene prognoze ga nemaju. */
+  snijegCm?: number;
   /** WMO kod vremena. */
   kod: number;
   /** Oblačnost, %. */

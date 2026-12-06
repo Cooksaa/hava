@@ -7,6 +7,14 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.4.0',
+    stavke: [
+      'Preciznija prognoza: Hava sad spaja dva detaljna modela, talijanski ICON-2I i austrijski C-LAEF (mreža od 1 km). Na našim aerodromima to je oko 14 % manja greška u temperaturi i trećinu manje propuštene kiše.',
+      'Snijeg: kad počinje, do kad i koliko napada, npr. „Snijeg večeras od 20h do sutra u 8h, napada ~13 cm.“ Uz to piše koliko je sigurno.',
+      'Kad je dan dosta topliji ili hladniji nego inače, piše i to: „hladnije nego obično za početak decembra“.',
+    ],
+  },
+  {
     verzija: '1.3.0',
     stavke: [
       'Havu možeš pitati i preko Ostrva na računaru: drži desni Ctrl i reci „Mogu li danas dići dron?“.',

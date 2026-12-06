@@ -9,8 +9,12 @@ import { GreskaPrognoze, dohvatiPrognoze, dohvatiPrognozu } from './api/openMete
 import { dohvatiRadar, type Radar } from './api/radar';
 import { dohvatiVisine } from './api/visina';
 import { dohvatiZrak } from './api/zrak';
+import { dohvatiProsjek } from './api/prosjek';
+import { dohvatiAnsambl } from './api/ansambl';
 import type { Visina } from './logic/dron';
 import type { Zrak } from './logic/zrak';
+import type { Prosjek } from './logic/prosjek';
+import type { Ansambl } from './logic/snijeg';
 import { GRADOVI } from './config';
 import type { Mjesto, Prognoza } from './tipovi';
 
@@ -40,6 +44,10 @@ export interface Stanje {
   radar: Radar | null;
   /** Vjetar na 80/120 m po satu (lokalno vrijeme), za dron. */
   visine: Map<string, Visina> | null;
+  /** Uobičajene temperature za mjesto (zadnjih 5 godina), za "toplije nego obično". */
+  prosjek: Prosjek | null;
+  /** 40 verzija prognoze snijega (novembar–april), za "skoro sigurno"/"nesigurno". */
+  ansambl: Ansambl | null;
 }
 
 type Pretplatnik = (s: Stanje) => void;
@@ -68,6 +76,8 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
     zrak: null,
     radar: null,
     visine: null,
+    prosjek: null,
+    ansambl: null,
   };
   const pretplatnici = new Set<Pretplatnik>();
   let zahtjev: AbortController | null = null;
@@ -98,9 +108,16 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
     void dohvatiVisine(mjesto, moj.signal).then((visine) => {
       if (!moj.signal.aborted && visine) postavi({ visine });
     });
+    // Prosjek: jednom po mjestu, pa iz memorije telefona.
+    void dohvatiProsjek(mjesto, moj.signal).then((prosjek) => {
+      if (!moj.signal.aborted && prosjek) postavi({ prosjek });
+    });
+    void dohvatiAnsambl(mjesto, moj.signal).then((ansambl) => {
+      if (!moj.signal.aborted && ansambl) postavi({ ansambl });
+    });
     postavi({
       mjesto,
-      ...(istoMjesto ? {} : { zrak: null, radar: null, visine: null }),
+      ...(istoMjesto ? {} : { zrak: null, radar: null, visine: null, prosjek: null, ansambl: null }),
       prognoza: staro?.prognoza ?? null,
       spremljeno: staro?.spremljeno ?? null,
       status: staro ? 'spremno' : 'ucitava',

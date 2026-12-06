@@ -1,3 +1,4 @@
+import { jePadavina } from '../logic/kodovi';
 import type { Dan, Prognoza, Sat } from '../tipovi';
 
 /*
@@ -11,12 +12,32 @@ const ADRESA = 'https://api.open-meteo.com/v1/forecast';
 
 /*
  * Modeli. ICON-2I (talijanska meteorološka služba, mreža od 2 km) pokriva BiH i okolinu
- * oko 3,5 dana unaprijed. U poređenju sa stanicama (scripts/verifikacija.mjs, novembar
- * 2026) griješio je u temperaturi ~17% manje od "best_match", a lažne kiše je bilo upola
- * manje. Gdje ICON-2I nema podatak (dalji dani, mjesto van njegove mape), ide best_match.
+ * oko 3,5 dana unaprijed; u novembru 2026 griješio je u temperaturi ~17% manje od
+ * "best_match", a lažne kiše je bilo upola manje.
+ * C-LAEF (GeoSphere Austria, 1 km, 60 h) pokriva BiH osim krajnjeg juga (Trebinje, Neum).
+ * Prosjek ta dva modela je na stanicama Mostar, Sarajevo, Banja Luka i Tuzla
+ * (scripts/verifikacija.mjs, 22.11.–6.12.2026) bio bolji od svakog posebno: temperatura
+ * 1,56° greške prema 1,82° (ICON-2I) i 1,72° (C-LAEF), vjetar 10% bolji, propuštene kiše
+ * 30 sati prema 46. Gdje nema oba, ide ICON-2I, pa best_match (dalji dani).
  */
 const GLAVNI = 'italia_meteo_arpae_icon_2i';
+const DRUGI = 'geosphere_claef_austria';
 const REZERVA = 'best_match';
+
+/** Ove se uprosječe kad oba modela imaju podatak; ostale (smjer, dan/noć, kod) idu iz jednog. */
+const PROSJEK = new Set([
+  'temperature_2m',
+  'relative_humidity_2m',
+  'precipitation',
+  'snowfall',
+  'cloud_cover',
+  'wind_speed_10m',
+  'wind_gusts_10m',
+  'temperature_2m_max',
+  'temperature_2m_min',
+  'precipitation_sum',
+  'wind_speed_10m_max',
+]);
 
 const SADA = [
   'temperature_2m',
@@ -35,6 +56,7 @@ const PO_SATIMA = [
   'relative_humidity_2m',
   'precipitation_probability',
   'precipitation',
+  'snowfall',
   'weather_code',
   'cloud_cover',
   'wind_speed_10m',
@@ -78,6 +100,8 @@ export interface OmOdgovor {
     relative_humidity_2m: Niz;
     precipitation_probability: Niz;
     precipitation: Niz;
+    /** cm u satu; stariji odgovori (test, keš) ga nemaju */
+    snowfall?: Niz;
     weather_code: Niz;
     cloud_cover: Niz;
     wind_speed_10m: Niz;
@@ -108,7 +132,8 @@ export type OmSirovo = Record<string, unknown> & {
 /**
  * ICON-2I nema vjerovatnoću kiše. Uzima se ona iz best_match (ansambl), ali odluku
  * donosi ICON-2I: suh sat najviše 30%, mokar najmanje 60% (pragovi aplikacije su 35–40%).
- * Mjerenja su pokazala da miješanje količina dva modela samo kvari pogodak.
+ * Mjerenja su pokazala da miješanje količina s best_match samo kvari pogodak (s C-LAEF-om
+ * je prosjek bolji, vidi gore).
  */
 const SUHO_NAJVISE = 30;
 const MOKRO_NAJMANJE = 60;
@@ -118,26 +143,58 @@ function kolona(dio: Record<string, unknown[]>, ime: string, model: string): unk
   return dio[`${ime}_${model}`] ?? (model === REZERVA ? dio[ime] : undefined);
 }
 
-function spojiDio(dio: Record<string, unknown[]>, imena: string[]): Record<string, unknown[]> {
+const jedna = (x: number): number => Math.round(x * 10) / 10;
+
+/**
+ * Šifra vremena kad su modeli uprosječeni: ona koja se slaže s prosječnom kišom
+ * (mokro → šifra padavine, suho → bez padavine), prednost ima ICON-2I.
+ */
+function kodZaProsjek(a: number, b: number, mokro: boolean): number {
+  if (jePadavina(a) === mokro) return a;
+  if (jePadavina(b) === mokro) return b;
+  return a;
+}
+
+function spojiDio(dio: Record<string, unknown[]>, imena: string[], kisa: string): Record<string, unknown[]> {
   const vrijeme = dio.time ?? [];
   const izlaz: Record<string, unknown[]> = { time: vrijeme };
+  const kolone = (ime: string) => [GLAVNI, DRUGI, REZERVA].map((m) => kolona(dio, ime, m) as Niz | undefined);
   for (const ime of imena) {
-    const glavni = kolona(dio, ime, GLAVNI);
-    const rezerva = kolona(dio, ime, REZERVA);
-    izlaz[ime] = vrijeme.map((_, i) => glavni?.[i] ?? rezerva?.[i] ?? null);
+    const [g, d, r] = kolone(ime);
+    izlaz[ime] = vrijeme.map((_, i) => {
+      const a = g?.[i];
+      const b = d?.[i];
+      if (a != null && b != null && PROSJEK.has(ime)) return jedna((a + b) / 2);
+      return a ?? r?.[i] ?? null;
+    });
+  }
+  // Šifra vremena: gdje su oba modela, slaže se s prosječnom kišom.
+  const [kg, kd] = kolone('weather_code');
+  const mm = izlaz[kisa] as Niz | undefined;
+  if (kg && kd && mm && izlaz.weather_code) {
+    izlaz.weather_code = (izlaz.weather_code as Niz).map((v, i) => {
+      const a = kg[i];
+      const b = kd[i];
+      if (a == null || b == null) return v;
+      return kodZaProsjek(a, b, (mm[i] ?? 0) >= MOKRO_MM);
+    });
   }
   return izlaz;
 }
 
-/** Dva modela u jedan odgovor: ICON-2I gdje ga ima, inače best_match. */
+/**
+ * Modeli u jedan odgovor: prosjek ICON-2I i C-LAEF gdje su oba, inače ICON-2I,
+ * inače best_match.
+ */
 export function spojiModele(o: OmSirovo): OmOdgovor {
-  const hourly = spojiDio(o.hourly, PO_SATIMA.split(','));
-  const daily = spojiDio(o.daily, PO_DANIMA.split(','));
+  const hourly = spojiDio(o.hourly, PO_SATIMA.split(','), 'precipitation');
+  const daily = spojiDio(o.daily, PO_DANIMA.split(','), 'precipitation_sum');
 
   const mmGlavni = kolona(o.hourly, 'precipitation', GLAVNI) as Niz | undefined;
   if (mmGlavni) {
+    const mmSpojeno = hourly.precipitation as Niz;
     const vjer = (hourly.precipitation_probability as Niz).map((v, i) => {
-      const mm = mmGlavni[i];
+      const mm = mmGlavni[i] == null ? null : mmSpojeno[i];
       if (mm == null) return v;
       return mm >= MOKRO_MM ? Math.max(v ?? 0, MOKRO_NAJMANJE) : Math.min(v ?? 0, SUHO_NAJVISE);
     });
@@ -195,6 +252,7 @@ export function uPrognozu(o: OmOdgovor): Prognoza {
     vlaga: broj(h.relative_humidity_2m, i),
     kisaVjer: broj(h.precipitation_probability, i),
     kisaMm: broj(h.precipitation, i),
+    ...(h.snowfall ? { snijegCm: broj(h.snowfall, i) } : {}),
     kod: broj(h.weather_code, i),
     oblaci: broj(h.cloud_cover, i),
     vjetar: broj(h.wind_speed_10m, i),
@@ -251,7 +309,7 @@ function adresa(mjesta: Koordinate[], dana: number): string {
     forecast_days: String(dana),
     wind_speed_unit: 'kmh',
     // Prvi model daje i "sada" (current).
-    models: `${GLAVNI},${REZERVA}`,
+    models: `${GLAVNI},${DRUGI},${REZERVA}`,
     current: SADA,
     hourly: PO_SATIMA,
     daily: PO_DANIMA,

@@ -121,6 +121,37 @@ describe('spajanje modela (ICON-2I + best_match)', () => {
     expect(spojiModele(sirovo()).daily.precipitation_probability_max).toEqual([60, 20]);
   });
 
+  it('s C-LAEF-om: prosjek gdje su oba modela, šifra se slaže s prosječnom kišom', () => {
+    const C = 'geosphere_claef_austria';
+    const o = spojiModele(
+      sirovo({
+        hourly: {
+          time: sati,
+          ...satne([15, 16, 14.5, null], [12, 13, 14, 9]),
+          [`temperature_2m_${C}`]: [14, 17, null, null],
+          [`precipitation_${I}`]: [0, 0.4, 0, null],
+          [`precipitation_${C}`]: [0.4, 0, null, null],
+          [`precipitation_${B}`]: [0.5, 0, 0.3, 0],
+          [`weather_code_${I}`]: [3, 61, 2, null],
+          [`weather_code_${C}`]: [61, 3, null, null],
+          [`weather_code_${B}`]: [61, 3, 61, 3],
+          [`wind_direction_10m_${I}`]: [90, 90, 90, null],
+          [`wind_direction_10m_${C}`]: [270, 270, null, null],
+          [`precipitation_probability_${B}`]: [100, 10, 80, 20],
+        },
+      }),
+    );
+    // 10h i 11h oba modela → prosjek; 12h samo ICON-2I; sutra best_match
+    expect(o.hourly.temperature_2m).toEqual([14.5, 16.5, 14.5, 9]);
+    expect(o.hourly.precipitation).toEqual([0.2, 0.2, 0, 0]);
+    // prosjek mokar → šifra padavine iz onog modela koji je ima
+    expect(o.hourly.weather_code).toEqual([61, 61, 2, 3]);
+    // smjer se ne uprosječava (90° i 270° nisu 180°)
+    expect(o.hourly.wind_direction_10m).toEqual([90, 90, 90, null]);
+    // vjerovatnoću odlučuje prosječna količina (mokro: najmanje 60, ansambl 100 ostaje)
+    expect(o.hourly.precipitation_probability).toEqual([100, 60, 30, 20]);
+  });
+
   it('van mape ICON-2I stižu kolone bez nastavka i prolaze kako jesu', () => {
     const o = spojiModele(
       sirovo({

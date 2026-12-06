@@ -21,10 +21,16 @@ const MODELI = [
   'icon_seamless',
   'ecmwf_ifs',
   'italia_meteo_arpae_icon_2i',
+  // GeoSphere Austria C-LAEF, 1 km, 60 h; pokriva BiH osim krajnjeg juga (Trebinje, Neum, Dubrovnik).
+  'geosphere_claef_austria',
+  'icon_eu',
   'meteofrance_seamless',
   'ukmo_seamless',
   'gfs_seamless',
 ];
+
+/** Prosjek C-LAEF i ICON-2I, računa se u prognoze() (nije model na Open-Meteo). */
+const SPOJ = 'claef_+_icon_2i';
 
 const ZAGLAVLJE =
   '| Model | Temp. greška °C | Vjetar greška km/h | Kiša tačno | Kiša pogođena (CSI) | Propuštena kiša (sati) | Lažna kiša (sati) | Sati |\n|---|---|---|---|---|---|---|---|';
@@ -85,6 +91,18 @@ async function prognoze(lat, lon) {
     const vjetar = dio('wind_speed_10m');
     po[m] = new Map(sati.map((t, i) => [t, { temp: temp[i], kisa: kisa?.[i], vjetar: vjetar?.[i] }]));
   }
+  // Prosjek C-LAEF i ICON-2I (kandidat za Havu); gdje C-LAEF-a nema, ostaje ICON-2I.
+  const a = po.geosphere_claef_austria;
+  const b = po.italia_meteo_arpae_icon_2i;
+  if (a && b) {
+    const pola = (x, y) => (x == null ? y : y == null ? x : (x + y) / 2);
+    po[SPOJ] = new Map(
+      [...b].map(([t, y]) => {
+        const x = a.get(t) ?? {};
+        return [t, { temp: pola(x.temp, y.temp), kisa: pola(x.kisa, y.kisa), vjetar: pola(x.vjetar, y.vjetar) }];
+      }),
+    );
+  }
   return po;
 }
 
@@ -115,7 +133,7 @@ function red(ime, o) {
   return `| ${ime} | ${(o.tempGreska / o.n).toFixed(2)} | ${o.vjetarN ? (o.vjetarGreska / o.vjetarN).toFixed(1) : '-'} | ${tacno}% | ${csi}% | ${o.promasaj} | ${o.lazna} | ${o.n} |`;
 }
 
-const ukupno = Object.fromEntries(MODELI.map((m) => [m, novaOcjena()]));
+const ukupno = Object.fromEntries([...MODELI, SPOJ].map((m) => [m, novaOcjena()]));
 const izvjestaj = [];
 
 for (const s of STANICE) {

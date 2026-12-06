@@ -137,7 +137,7 @@ function prognoza(s: Stanje): Sirovo {
     ${s.zastarjelo && s.spremljeno
       ? html`<p class="napomena" role="status">${osvjezenoRecenica(s.spremljeno)}</p>`
       : ''}
-    ${prikaziSada(p, jadranskiKraj(s.mjesto.lat, s.mjesto.lon), s.zrak ? zrakSad(s.zrak, p.sada.vrijeme) : null)}
+    ${prikaziSada(p, jadranskiKraj(s.mjesto.lat, s.mjesto.lon), s.zrak ? zrakSad(s.zrak, p.sada.vrijeme) : null, s.prosjek, s.ansambl)}
     ${kisa ? prikaziKisuSad(kisa) : ''}
     ${prikaziVes(p, kisa?.kisa ?? null)}
     <div class="podloga prognoza">${prikaziSate(p)} ${prikaziDane(p)}</div>
@@ -344,7 +344,8 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
         <span>
           Podaci:
           <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>,
-          ICON-2I, CAMS,
+          ICON-2I, <a href="https://www.geosphere.at/" target="_blank" rel="noopener">GeoSphere Austria</a> (C-LAEF),
+          DWD (ICON-EU-EPS), CAMS,
           <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>${APLIKACIJA
             ? html`, <a href="https://meteoalarm.org/" target="_blank" rel="noopener">MeteoAlarm</a>`
             : ''}
@@ -418,7 +419,9 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
       prije.status !== s.status ||
       prije.zastarjelo !== s.zastarjelo ||
       prije.zrak !== s.zrak ||
-      prije.radar !== s.radar;
+      prije.radar !== s.radar ||
+      prije.prosjek !== s.prosjek ||
+      prije.ansambl !== s.ansambl;
     if (promijenjenaPrognoza) {
       prognozaEl.innerHTML = prognoza(s).html;
       const p = zaPrikaz(s);

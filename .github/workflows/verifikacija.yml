@@ -1,6 +1,6 @@
 # Jednom sedmično: koliko koji model prognoze pogađa prema aerodromskim stanicama.
 # Rezultat je u sažetku pokretanja (Actions → Verifikacija → zadnje pokretanje).
-# Ako neki drugi model počne pogađati bolje od ICON-2I, ovdje se vidi.
+# Ako neki drugi model počne pogađati bolje od prosjeka ICON-2I i C-LAEF (Hava od 1.4.0), ovdje se vidi.
 name: Verifikacija
 
 on:

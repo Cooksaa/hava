@@ -98,6 +98,11 @@
   background: var(--nemoj);
 }
 
+/* Snijeg: ista linija kao zrak, bijela tačka. */
+.sada__snijeg .sada__tacka {
+  background: #fff;
+}
+
 .sada__izvor {
   margin-top: 6px;
   font-size: 0.8125rem;
