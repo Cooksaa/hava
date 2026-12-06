@@ -7,6 +7,13 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.5.1',
+    stavke: [
+      'U detaljima sata piše koji vjetar puše (sjeverni, južni, jugoistočni…), u Hercegovini i bura ili jugo, i koliki su udari: „do 36 km/h, umjereni“.',
+      'Bura u Mostaru se prepoznaje i kad puše pravo sa sjevera, niz Neretvu.',
+    ],
+  },
+  {
     verzija: '1.5.0',
     stavke: [
       'Cijela BiH u jednoj rečenici (u kartici Putujem): „Sutra suho na sjeveru i u centralnoj Bosni, sunčano u Hercegovini.“ Uz to hladno jutro ili promjena vremena u narednim danima.',

@@ -28,6 +28,8 @@ export type Status = 'ucitava' | 'spremno' | 'greska';
 export interface StanjeGradova {
   status: Status;
   prognoze: Prognoza[];
+  /** Zašto nije stiglo: nema mreže ili je Open-Meteo odbio (npr. previše upita). */
+  greska?: 'mreza' | 'server';
 }
 
 export interface Stanje {
@@ -157,9 +159,10 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
       const prognoze = await dohvatiPrognoze(GRADOVI);
       spremiGradove(prognoze);
       postavi({ gradovi: { status: 'spremno', prognoze } });
-    } catch {
+    } catch (e) {
       // Stare prognoze, ako ih ima, ostaju na ekranu.
-      postavi({ gradovi: { status: 'greska', prognoze: stanje.gradovi.prognoze } });
+      const greska = e instanceof GreskaPrognoze ? e.vrsta : 'mreza';
+      postavi({ gradovi: { status: 'greska', prognoze: stanje.gradovi.prognoze, greska } });
     }
   }
 

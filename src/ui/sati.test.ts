@@ -33,11 +33,15 @@ describe('satDetalji', () => {
   it('činjenice: osjećaj, vjetar s udarima, kiša, snijeg samo kad pada', () => {
     const suho = satDetalji(sat('2026-12-06T22:00'), 43.34, 17.81).html;
     expect(suho).toContain('Osjećaj');
-    expect(suho).toContain('18 km/h, udari 36');
+    // Mostar (jadranski kraj), 40° → bura
+    expect(suho).toContain('18 km/h, sjeveroistočni (bura)');
+    expect(suho).toContain('do 36 km/h, umjereni');
     expect(suho).toContain('<dd class="broj">ne</dd>');
     expect(suho).not.toContain('Snijeg');
     const snijeg = satDetalji(sat('2026-12-06T22:00', { kisaMm: 1.24, kisaVjer: 80, snijegCm: 1.5, kod: 73 }), 43.86, 18.41).html;
     expect(snijeg).toContain('1,2 mm, 80 %');
     expect(snijeg).toContain('1,5 cm');
+    // Sarajevo: nema bure, samo strana
+    expect(snijeg).toContain('18 km/h, sjeveroistočni</dd>');
   });
 });

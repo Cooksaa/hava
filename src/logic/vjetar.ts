@@ -56,11 +56,43 @@ export function vjetarRecenica(vjetar: number, udari: number, smjer?: number, ja
     osnovno = 'Bez vjetra';
   } else {
     const [muski, zenski, srednji] = PRIDJEV[j];
-    const s = smjer === undefined ? null : ((smjer % 360) + 360) % 360;
-    if (jadran && s !== null && s >= 10 && s <= 80) osnovno = `${zenski} bura`;
-    else if (jadran && s !== null && s >= 100 && s <= 200) osnovno = `${srednji} jugo`;
-    else if (s !== null && j !== 'slab') osnovno = `${muski} ${odakle(s)}`;
+    const lok = smjer === undefined ? null : lokalniVjetar(smjer, jadran);
+    if (lok === 'bura') osnovno = `${zenski} bura`;
+    else if (lok === 'jugo') osnovno = `${srednji} jugo`;
+    else if (smjer !== undefined && j !== 'slab') osnovno = `${muski} ${odakle(smjer)}`;
     else osnovno = muski;
   }
   return vrijediUdare(vjetar, udari) ? `${osnovno}, udari do ${Math.round(udari)} km/h` : osnovno;
+}
+
+const IMENA = ['sjeverni', 'sjeveroistočni', 'istočni', 'jugoistočni', 'južni', 'jugozapadni', 'zapadni', 'sjeverozapadni'] as const;
+
+/** "sjeveroistočni" za 45° (odakle puše). */
+export function smjerIme(smjer: number): string {
+  return IMENA[Math.round((((smjer % 360) + 360) % 360) / 45) % 8]!;
+}
+
+/**
+ * Bura ili jugo, samo u jadranskom kraju; inače null.
+ * Bura: od sjevera do istok-sjeveroistoka (u Mostaru niz Neretvu puše sa sjevera,
+ * na primorju sa sjeveroistoka). Jugo: od jugoistoka do juga.
+ */
+export function lokalniVjetar(smjer: number, jadran: boolean): 'bura' | 'jugo' | null {
+  if (!jadran) return null;
+  const s = ((smjer % 360) + 360) % 360;
+  if (s >= 345 || s <= 80) return 'bura';
+  if (s >= 100 && s <= 200) return 'jugo';
+  return null;
+}
+
+/** Udari riječima: "slabi" do 30, "umjereni" do 50, "jaki" do 75, "olujni" od 75 km/h. */
+export function jacinaUdara(udari: number): string {
+  return udari < 30 ? 'slabi' : udari < 50 ? 'umjereni' : udari < 75 ? 'jaki' : 'olujni';
+}
+
+/** "sjeveroistočni (bura)", "južni", "tiho" — za detalje sata. */
+export function smjerOpis(vjetar: number, smjer: number | undefined, jadran: boolean): string {
+  if (jacinaVjetra(vjetar) === 'nema' || smjer === undefined) return 'tiho';
+  const lok = lokalniVjetar(smjer, jadran);
+  return lok ? `${smjerIme(smjer)} (${lok})` : smjerIme(smjer);
 }

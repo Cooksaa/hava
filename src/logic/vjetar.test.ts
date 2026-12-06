@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jadranskiKraj, odakle, vjetarRecenica } from './vjetar';
+import { jacinaUdara, jadranskiKraj, lokalniVjetar, odakle, smjerIme, smjerOpis, vjetarRecenica } from './vjetar';
 
 describe('vjetar', () => {
   it('strana svijeta', () => {
@@ -32,5 +32,39 @@ describe('vjetar', () => {
 
   it('stara prognoza bez smjera', () => {
     expect(vjetarRecenica(30, 60)).toBe('Umjeren vjetar, udari do 60 km/h');
+  });
+});
+
+describe('nazivi vjetra', () => {
+  it('osam strana', () => {
+    expect(smjerIme(0)).toBe('sjeverni');
+    expect(smjerIme(45)).toBe('sjeveroistočni');
+    expect(smjerIme(190)).toBe('južni');
+    expect(smjerIme(-90)).toBe('zapadni');
+  });
+
+  it('bura i jugo samo u jadranskom kraju', () => {
+    expect(lokalniVjetar(40, true)).toBe('bura');
+    expect(lokalniVjetar(150, true)).toBe('jugo');
+    expect(lokalniVjetar(40, false)).toBeNull();
+    expect(lokalniVjetar(270, true)).toBeNull();
+    // Mostar: bura niz Neretvu dolazi sa sjevera
+    expect(lokalniVjetar(0, true)).toBe('bura');
+    expect(lokalniVjetar(350, true)).toBe('bura');
+    expect(lokalniVjetar(330, true)).toBeNull();
+  });
+
+  it('opis za detalje', () => {
+    expect(smjerOpis(15, 40, true)).toBe('sjeveroistočni (bura)');
+    expect(smjerOpis(15, 180, false)).toBe('južni');
+    expect(smjerOpis(3, 40, true)).toBe('tiho');
+    expect(smjerOpis(15, undefined, true)).toBe('tiho');
+  });
+
+  it('jačina udara', () => {
+    expect(jacinaUdara(25)).toBe('slabi');
+    expect(jacinaUdara(34)).toBe('umjereni');
+    expect(jacinaUdara(60)).toBe('jaki');
+    expect(jacinaUdara(90)).toBe('olujni');
   });
 });

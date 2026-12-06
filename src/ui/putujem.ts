@@ -28,7 +28,9 @@ export function prikaziPutujem(g: StanjeGradova, put: Sirovo = html``, bih: stri
       <h3 class="gradovi__naslov">Pada li u…</h3>
       ${g.status === 'greska' && !g.prognoze.length
         ? html`
-            <p class="kartica__detalj">Ne mogu provjeriti gradove bez interneta.</p>
+            <p class="kartica__detalj">
+              ${g.greska === 'server' ? 'Prognoza za gradove trenutno ne stiže. Probaj za koju minutu.' : 'Ne mogu provjeriti gradove bez interneta.'}
+            </p>
             <button class="dugme dugme--malo" type="button" data-akcija="osvjezi-gradove">
               ${ikonaUi('osvjezi')}<span>Pokušaj ponovo</span>
             </button>

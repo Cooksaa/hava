@@ -1,5 +1,5 @@
 import { danKratko, opisVremena, stepeni } from '../tekst';
-import { jadranskiKraj, vjetarRecenica, vrijediUdare } from '../logic/vjetar';
+import { jacinaUdara, jadranskiKraj, smjerOpis, vjetarRecenica, vrijediUdare } from '../logic/vjetar';
 import type { Prognoza, Sat } from '../tipovi';
 import { html, type Sirovo } from './html';
 import { ikonaUi, ikonaVremena, ikonaZaKod } from './ikone';
@@ -97,13 +97,16 @@ export function naslovSata(s: Sat, prvi: boolean, danas: string): string {
 export function satDetalji(s: Sat, lat: number, lon: number): Sirovo {
   const kisa = s.kisaMm >= 0.1 ? `${String(Math.round(s.kisaMm * 10) / 10).replace('.', ',')} mm` : 'ne';
   const red = (dt: string, dd: string): Sirovo => html`<div><dt>${dt}</dt><dd class="broj">${dd}</dd></div>`;
+  const jadran = jadranskiKraj(lat, lon);
+  const smjer = smjerOpis(s.vjetar, s.smjer, jadran);
   return html`
     <div class="sat-detalji">
       <p class="list__glavno">${stepeni(s.temp)}, ${opisVremena(s.kod).toLowerCase()}.</p>
-      <p class="list__detalj">${vjetarRecenica(s.vjetar, s.udari, s.smjer, jadranskiKraj(lat, lon))}.</p>
+      <p class="list__detalj">${vjetarRecenica(s.vjetar, s.udari, s.smjer, jadran)}.</p>
       <dl class="cinjenice">
         ${s.osjecaj !== undefined ? red('Osjećaj', stepeni(s.osjecaj)) : ''}
-        ${red('Vjetar', `${Math.round(s.vjetar)} km/h, udari ${Math.round(s.udari)}`)}
+        ${red('Vjetar', smjer === 'tiho' ? 'tiho' : `${Math.round(s.vjetar)} km/h, ${smjer}`)}
+        ${red('Udari', `do ${Math.round(s.udari)} km/h, ${jacinaUdara(s.udari)}`)}
         ${red('Kiša', s.kisaVjer >= PRAG_KISE ? `${kisa}, ${Math.round(s.kisaVjer)} %` : kisa)}
         ${(s.snijegCm ?? 0) >= 0.1 ? red('Snijeg', `${String(Math.round(s.snijegCm! * 10) / 10).replace('.', ',')} cm`) : ''}
         ${red('Vlaga', `${Math.round(s.vlaga)} %`)}
