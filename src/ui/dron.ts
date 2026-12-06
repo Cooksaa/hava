@@ -3,6 +3,7 @@ import {
   PODRAZUMIJEVANI,
   modelPoId,
   presudaDrona,
+  kpRecenica,
   zlatniPlavi,
   type DronPresuda,
   type ModelDrona,
@@ -150,6 +151,8 @@ export function prikaziDronDetalje(
   const raspon = (x: Svjetlo | undefined): string =>
     x ? `${satMin(x.od, p.pomakSek)}–${satMin(x.do, p.pomakSek)}` : '—';
   const drugi = model.id.startsWith('drugi:');
+  // Kp za prvi sat presude (najčešće sad); jednak je za blok od 3 sata.
+  const kpSad = visine?.get(presuda.sati[0]?.sat.vrijeme ?? '')?.kp ?? null;
 
   return html`
     <div class="dron-detalji" data-nivo="${NIVO[presuda.ocjena]}">
@@ -188,6 +191,8 @@ export function prikaziDronDetalje(
           `,
         )}
       </ol>
+
+      ${kpSad != null ? html`<p class="list__detalj">${kpRecenica(kpSad)}</p>` : ''}
 
       <h3 class="list__podnaslov">Svjetlo za snimanje</h3>
       <p class="list__detalj broj">

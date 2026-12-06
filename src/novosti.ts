@@ -7,6 +7,14 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.4.1',
+    stavke: [
+      'Dron: Hava prati i solarnu aktivnost (Kp). Kad je geomagnetna oluja, GPS zna lutati, pa upozori.',
+      'Dron kaže najduži mirni period u danu, a ne samo prvi: „Sutra mirno od 9h do mraka.“',
+      'Putujem: link na BIHAMK, za gužve na granicama, radove i zatvorene puteve.',
+    ],
+  },
+  {
     verzija: '1.4.0',
     stavke: [
       'Preciznija prognoza: Hava sad spaja dva detaljna modela, talijanski ICON-2I i austrijski C-LAEF (mreža od 1 km). Na našim aerodromima to je oko 14 % manja greška u temperaturi i trećinu manje propuštene kiše.',

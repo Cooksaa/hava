@@ -1094,3 +1094,12 @@ button.grad:active {
   height: 22px;
   accent-color: var(--moze);
 }
+
+/* Putujem: link na BIHAMK (njihov tekst je zaštićen, pa samo link). Dovoljno visok za palac. */
+.put-bihamk a {
+  display: inline-block;
+  padding: 12px 0;
+  color: var(--tekst);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

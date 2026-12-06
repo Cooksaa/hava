@@ -45,10 +45,44 @@ export function modelPoId(id: string | null | undefined): ModelDrona {
 
 export type Ocjena = 'zeleno' | 'zuto' | 'crveno';
 
-/** Vjetar na visini za jedan sat (km/h). */
+/** Vjetar na visini za jedan sat (km/h) i solarna aktivnost u tom satu. */
 export interface Visina {
   v80: number;
   v120: number;
+  /** Kp indeks (NOAA, 0–9) za 3-satni blok u kojem je sat; nema ga kad NOAA ne odgovori. */
+  kp?: number;
+}
+
+/*
+ * Kp: geomagnetna aktivnost. Od Kp 5 (oluja G1) GPS zna lutati i dron teže drži
+ * poziciju; od 7 (G3) to je ozbiljno. Mirno je do 4, tako i UAV Forecast.
+ */
+export const KP_PAZI = 5;
+export const KP_NE = 7;
+
+/** "Solarna aktivnost mirna (Kp 2)." za detalje drona. */
+export function kpRecenica(kp: number): string {
+  const k = Math.round(kp);
+  if (kp >= KP_NE) return `Jaka geomagnetna oluja (Kp ${k}): GPS nepouzdan, ne leti daleko.`;
+  if (kp >= KP_PAZI) return `Geomagnetna oluja (Kp ${k}): GPS može lutati, drži dron blizu.`;
+  if (kp >= 4) return `Solarna aktivnost povišena (Kp ${k}), GPS još u redu.`;
+  return `Solarna aktivnost mirna (Kp ${k}), GPS radi normalno.`;
+}
+
+/**
+ * NOAA Kp (3-satni blokovi, UTC "2026-12-06T18:00:00") → lokalni sati mjesta
+ * ("2026-12-06T19:00"), svaki blok na sva tri sata.
+ */
+export function kpPoSatu(zapisi: { time_tag: string; kp: number }[], pomakSek: number): Map<string, number> {
+  const po = new Map<string, number>();
+  for (const z of zapisi) {
+    const t = Date.parse(`${z.time_tag.slice(0, 19)}Z`);
+    if (Number.isNaN(t) || typeof z.kp !== 'number') continue;
+    for (let h = 0; h < 3; h++) {
+      po.set(new Date(t + h * 3600e3 + pomakSek * 1000).toISOString().slice(0, 13) + ':00', z.kp);
+    }
+  }
+  return po;
 }
 
 export interface SatDrona {
@@ -96,6 +130,10 @@ export function ocijeniSat(sat: Sat, v: Visina | undefined, model: ModelDrona): 
 
   if (sat.temp < -10 || sat.temp > 40) crveno.push(`${Math.round(sat.temp)}°`);
   else if (sat.temp < 0) zuto.push('mraz, baterija slabije drži');
+
+  const kp = v?.kp;
+  if (kp != null && kp >= KP_NE) crveno.push(`geomagnetna oluja (Kp ${Math.round(kp)})`);
+  else if (kp != null && kp >= KP_PAZI) zuto.push(`GPS može lutati (Kp ${Math.round(kp)})`);
 
   const ocjena: Ocjena = crveno.length ? 'crveno' : zuto.length ? 'zuto' : 'zeleno';
   return { sat, ocjena, visina, udari, razlozi: crveno.length ? crveno : zuto };
@@ -161,9 +199,19 @@ export function presudaDrona(
       const glavno = kraj >= s.length ? 'Leti, mirno do mraka.' : `Leti sad, mirno do ${uSatu(s[kraj]!)}.`;
       return { ocjena: 'zeleno', dan: kada, glavno, sati: s };
     }
-    const zeleni = s.findIndex(mirno);
+    // Najduži mirni period (ne prvi): "od 7h do 8h" ne pomaže kad je mirno i od 9h do mraka.
+    let zeleni = -1;
+    let kraj = -1;
+    for (let j = 0; j < s.length; j++) {
+      if (!mirno(s[j]!)) continue;
+      const k = doKraja(s, j, mirno);
+      if (k - j > kraj - zeleni) {
+        zeleni = j;
+        kraj = k;
+      }
+      j = k;
+    }
     if (zeleni >= 0) {
-      const kraj = doKraja(s, zeleni, mirno);
       const doKad = kraj >= s.length ? 'do mraka' : `do ${uSatu(s[kraj]!)}`;
       const glavno =
         i === 0

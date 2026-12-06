@@ -146,6 +146,10 @@ export function prikaziPutDetalje(p: StanjePuta, od: Mjesto, imaMapu: boolean): 
             ${ikonaUi('mapa')}<span>Put na mapi s radarom</span>
           </button>`
         : ''}
+      <p class="list__detalj put-bihamk">
+        Gužve na granicama, radovi i zatvoreni putevi:
+        <a href="https://bihamk.ba/spi/stanje-na-cesti-u-bih" target="_blank" rel="noopener">BIHAMK, stanje na cesti</a>
+      </p>
       <p class="list__detalj put-napomena">
         Vrijeme je za čas kad si tu, po prosječnoj brzini. Ruta: OpenStreetMap (OSRM).
       </p>

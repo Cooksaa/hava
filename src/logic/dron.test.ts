@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODELI, ocijeniSat, presudaDrona, PODRAZUMIJEVANI, visinaSunca, zlatniPlavi, type Visina } from './dron';
+import { kpPoSatu, kpRecenica, MODELI, ocijeniSat, presudaDrona, PODRAZUMIJEVANI, visinaSunca, zlatniPlavi, type Visina } from './dron';
 import { napraviPrognozu, type Uslovi } from './test-pomoc';
 
 const LITO = PODRAZUMIJEVANI; // 10,7 m/s ≈ 38,5 km/h
@@ -112,5 +112,42 @@ describe('sunce', () => {
     const vecer = zlatni[1]!;
     expect(new Date(vecer.do).toISOString().slice(11, 13)).toBe('15');
     expect(plavi[1]!.od).toBe(vecer.do);
+  });
+});
+
+describe('Kp (solarna aktivnost)', () => {
+  const sat = napraviPrognozu({ sada: '2026-12-06T10:00', dani: [{ uslovi: () => ({}) }] }).sati[10]!;
+  const mirno: Visina = { v80: 10, v120: 12 };
+
+  it('mirno do 4, od 5 pazi, od 7 ne', () => {
+    expect(ocijeniSat(sat, { ...mirno, kp: 3 }, PODRAZUMIJEVANI).ocjena).toBe('zeleno');
+    expect(ocijeniSat(sat, { ...mirno, kp: 5.33 }, PODRAZUMIJEVANI)).toMatchObject({ ocjena: 'zuto', razlozi: ['GPS može lutati (Kp 5)'] });
+    expect(ocijeniSat(sat, { ...mirno, kp: 7 }, PODRAZUMIJEVANI).ocjena).toBe('crveno');
+    expect(ocijeniSat(sat, mirno, PODRAZUMIJEVANI).ocjena).toBe('zeleno');
+  });
+
+  it('NOAA blok od 3 sata u lokalne sate', () => {
+    const po = kpPoSatu([{ time_tag: '2026-12-06T18:00:00', kp: 2.33 }, { time_tag: 'loše', kp: 9 }], 3600);
+    expect([...po.keys()]).toEqual(['2026-12-06T19:00', '2026-12-06T20:00', '2026-12-06T21:00']);
+    expect(po.get('2026-12-06T20:00')).toBe(2.33);
+  });
+
+  it('rečenica za detalje', () => {
+    expect(kpRecenica(1.67)).toBe('Solarna aktivnost mirna (Kp 2), GPS radi normalno.');
+    expect(kpRecenica(5)).toBe('Geomagnetna oluja (Kp 5): GPS može lutati, drži dron blizu.');
+  });
+});
+
+describe('najduži mirni period', () => {
+  it('sutra: jedan mirni sat pa vjetar pa dugo mirno → kaže dugi period', () => {
+    const p = napraviPrognozu({
+      sada: '2026-12-06T20:00',
+      dani: [
+        { izlazak: '06:40', zalazak: '16:20', uslovi: () => ({}) },
+        { izlazak: '06:41', zalazak: '16:19', uslovi: (h) => (h === 8 ? { vjetar: 20, udari: 45 } : {}) },
+      ],
+    });
+    const r = presudaDrona(p.dani, p.sati, new Map(), PODRAZUMIJEVANI, p.sada.vrijeme);
+    expect(r?.glavno).toBe('Sutra mirno od 9h do mraka.');
   });
 });
