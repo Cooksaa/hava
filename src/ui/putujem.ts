@@ -9,10 +9,11 @@ import { ikonaUi } from './ikone';
 import { listaSati, narednaDvadesetCetiri } from './sati';
 
 /*
- * Putujem: odredište i vrijeme duž puta (ui/put.ts), pa "Pada li u…?" za šest gradova.
+ * Putujem: odredište i vrijeme duž puta (ui/put.ts), rečenica za cijelu BiH (logic/bih.ts),
+ * pa "Pada li u…?" za šest gradova.
  */
 
-export function prikaziPutujem(g: StanjeGradova, put: Sirovo = html``): Sirovo {
+export function prikaziPutujem(g: StanjeGradova, put: Sirovo = html``, bih: string | null = null): Sirovo {
   return html`
     <section class="kartica putujem" aria-labelledby="putujem-naslov">
       <div class="kartica__vrh">
@@ -20,6 +21,10 @@ export function prikaziPutujem(g: StanjeGradova, put: Sirovo = html``): Sirovo {
         <h2 class="kartica__naslov" id="putujem-naslov">Putujem</h2>
       </div>
       ${put}
+      ${bih
+        ? html`<h3 class="gradovi__naslov">Cijela BiH</h3>
+            <p class="bih-recenica">${bih}</p>`
+        : ''}
       <h3 class="gradovi__naslov">Pada li u…</h3>
       ${g.status === 'greska' && !g.prognoze.length
         ? html`

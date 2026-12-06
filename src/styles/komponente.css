@@ -360,6 +360,35 @@
   scroll-snap-align: start;
 }
 
+/* Sat kao dugme (početni ekran): isti raspored, dodir otvara detalje. */
+.sat-omot {
+  display: contents;
+}
+
+.sat--dugme {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--brzo) var(--izlaz), background-color var(--brzo) ease;
+}
+
+.sat--dugme:active {
+  transform: scale(0.96);
+  background: rgb(255 255 255 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sat--dugme {
+    transition: none;
+  }
+}
+
 .sat__kad {
   font-size: 0.8125rem;
   color: var(--tekst-tihi);
@@ -405,6 +434,11 @@
   transform: rotate(var(--okret));
 }
 
+/* Lagan vjetar: samo smjer, tiše. */
+.sat__smjer--tiho {
+  opacity: 0.6;
+}
+
 /* --- 7 dana --- */
 
 .dani {
@@ -438,6 +472,18 @@
   padding-left: 8px;
   font-size: 0.75rem;
   white-space: nowrap;
+}
+
+.sunce {
+  display: inline-block;
+  font-size: 0.9em;
+}
+
+.dan__sunce {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--tekst-tihi);
 }
 
 .dan__min {

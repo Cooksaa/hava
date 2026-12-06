@@ -15,6 +15,8 @@ import type { Visina } from './logic/dron';
 import type { Zrak } from './logic/zrak';
 import type { Prosjek } from './logic/prosjek';
 import type { Ansambl } from './logic/snijeg';
+import { KRAJEVI } from './logic/bih';
+import { MJESTA } from './mjesta';
 import { GRADOVI } from './config';
 import type { Mjesto, Prognoza } from './tipovi';
 
@@ -48,6 +50,8 @@ export interface Stanje {
   prosjek: Prosjek | null;
   /** 40 verzija prognoze snijega (novembar–april), za "skoro sigurno"/"nesigurno". */
   ansambl: Ansambl | null;
+  /** Prognoze za 7 mjesta po krajevima (logic/bih.ts), za rečenicu o cijeloj BiH. */
+  bih: Map<string, Prognoza> | null;
 }
 
 type Pretplatnik = (s: Stanje) => void;
@@ -78,6 +82,7 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
     visine: null,
     prosjek: null,
     ansambl: null,
+    bih: null,
   };
   const pretplatnici = new Set<Pretplatnik>();
   let zahtjev: AbortController | null = null;
@@ -143,6 +148,11 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
 
   async function gradovi(): Promise<void> {
     postavi({ gradovi: { ...stanje.gradovi, status: 'ucitava' } });
+    // Krajevi BiH, paralelno; bez njih samo nema rečenice za BiH.
+    const mjestaBih = KRAJEVI.flatMap((k) => k.mjesta).flatMap((ime) => MJESTA.filter((m) => m.ime === ime));
+    void dohvatiPrognoze(mjestaBih, undefined, 5)
+      .then((p) => postavi({ bih: new Map(mjestaBih.map((m, i) => [m.ime, p[i]!])) }))
+      .catch(() => {});
     try {
       const prognoze = await dohvatiPrognoze(GRADOVI);
       spremiGradove(prognoze);

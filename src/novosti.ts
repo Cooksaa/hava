@@ -7,6 +7,16 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.5.0',
+    stavke: [
+      'Cijela BiH u jednoj rečenici (u kartici Putujem): „Sutra suho na sjeveru i u centralnoj Bosni, sunčano u Hercegovini.“ Uz to hladno jutro ili promjena vremena u narednim danima.',
+      'Dodirni sat u prognozi za 24 sata: osjećaj, vjetar s udarima, kiša, vlaga i oblačnost.',
+      'Smjer vjetra u svakom satu, i kad je slab.',
+      'Suh dan u 7 dana pokazuje koliko će biti sunca.',
+      'Dron: faza Mjeseca, kad izlazi i zalazi, uz zlatni i plavi sat.',
+    ],
+  },
+  {
     verzija: '1.4.1',
     stavke: [
       'Dron: Hava prati i solarnu aktivnost (Kp). Kad je geomagnetna oluja, GPS zna lutati, pa upozori.',

@@ -11,6 +11,7 @@ import {
   type Svjetlo,
   type Visina,
 } from '../logic/dron';
+import { mjesecRecenica } from '../logic/mjesec';
 import { NIVOI, zonaRecenica, type Zona } from '../logic/zone';
 import type { Mjesto, Prognoza } from '../tipovi';
 import { html, type Sirovo } from './html';
@@ -151,6 +152,8 @@ export function prikaziDronDetalje(
   const raspon = (x: Svjetlo | undefined): string =>
     x ? `${satMin(x.od, p.pomakSek)}–${satMin(x.do, p.pomakSek)}` : '—';
   const drugi = model.id.startsWith('drugi:');
+  // Ponoć tog dana po lokalnom vremenu mjesta, za izlazak i zalazak Mjeseca.
+  const ponoc = Date.parse(`${datum}T00:00:00Z`) - p.pomakSek * 1000;
   // Kp za prvi sat presude (najčešće sad); jednak je za blok od 3 sata.
   const kpSad = visine?.get(presuda.sati[0]?.sat.vrijeme ?? '')?.kp ?? null;
 
@@ -197,7 +200,8 @@ export function prikaziDronDetalje(
       <h3 class="list__podnaslov">Svjetlo za snimanje</h3>
       <p class="list__detalj broj">
         Jutro: plavi sat ${raspon(s.plavi[0])}, zlatni ${raspon(s.zlatni[0])}.<br />
-        Veče: zlatni sat ${raspon(s.zlatni[1])}, plavi ${raspon(s.plavi[1])}.
+        Veče: zlatni sat ${raspon(s.zlatni[1])}, plavi ${raspon(s.plavi[1])}.<br />
+        ${mjesecRecenica(ponoc + 12 * 3600e3, ponoc, m.lat, m.lon, (x) => satMin(x, p.pomakSek))}
       </p>
 
       ${imaZone

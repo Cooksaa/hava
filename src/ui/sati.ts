@@ -1,5 +1,5 @@
-import { danKratko, stepeni } from '../tekst';
-import { vrijediUdare } from '../logic/vjetar';
+import { danKratko, opisVremena, stepeni } from '../tekst';
+import { jadranskiKraj, vjetarRecenica, vrijediUdare } from '../logic/vjetar';
 import type { Prognoza, Sat } from '../tipovi';
 import { html, type Sirovo } from './html';
 import { ikonaUi, ikonaVremena, ikonaZaKod } from './ikone';
@@ -24,6 +24,7 @@ export function narednaDvadesetCetiri(p: Prognoza): Sat[] {
   sati[0] = {
     ...prvi,
     temp: sada.temp,
+    osjecaj: sada.osjecaj,
     kod: sada.kod,
     dan: sada.dan,
     vjetar: sada.vjetar,
@@ -34,36 +35,40 @@ export function narednaDvadesetCetiri(p: Prognoza): Sat[] {
   return sati;
 }
 
-/** Vjetar u satima pokazujemo tek kad se osjeti; tih sat ostaje čist. */
+/** Brzinu vjetra pokazujemo tek kad se osjeti; smjer već od laganog vjetra (bura, jugo). */
 const PRAG_VJETRA = 20;
+const PRAG_SMJERA = 5;
 const vjetrovito = (s: Sat): boolean => s.vjetar >= PRAG_VJETRA || vrijediUdare(s.vjetar, s.udari);
+const imaSmjer = (s: Sat): boolean => s.smjer !== undefined && s.vjetar >= PRAG_SMJERA;
 
 /** Strelica pokazuje kuda vjetar nosi (suprotno od "odakle"); ikona sama gleda gore-lijevo (315°). */
 function vjetarSata(s: Sat): Sirovo {
-  if (!vjetrovito(s)) return html``;
-  const okret = s.smjer === undefined ? null : Math.round(s.smjer + 180 - 315);
-  return html`${okret === null ? '' : html`<span class="sat__smjer" style="--okret:${okret}deg">${ikonaUi('smjer')}</span>`}${Math.round(s.vjetar)}`;
+  const okret = imaSmjer(s) ? Math.round(s.smjer! + 180 - 315) : null;
+  return html`${okret === null ? '' : html`<span class="sat__smjer ${vjetrovito(s) ? '' : 'sat__smjer--tiho'}" style="--okret:${okret}deg">${ikonaUi('smjer')}</span>`}${vjetrovito(s) ? Math.round(s.vjetar) : ''}`;
 }
 
-/** Sama lista. Prvi sat je "Sad", ponoć nosi ime dana. */
-export function listaSati(sati: Sat[], opis: string): Sirovo {
-  const imaVjetra = sati.some(vjetrovito);
+/** Sama lista. Prvi sat je "Sad", ponoć nosi ime dana. Sa `klik` je svaki sat dugme za detalje. */
+export function listaSati(sati: Sat[], opis: string, klik = false): Sirovo {
+  const imaVjetra = sati.some((s) => vjetrovito(s) || imaSmjer(s));
   return html`
     <ul class="sati ${imaVjetra ? 'sati--vjetar' : ''}" tabindex="0" aria-label="${opis}">
       ${sati.map((s, i) => {
         const kad = i === 0 ? 'Sad' : s.sat === 0 ? danKratko(s.datum) : `${s.sat}h`;
         const istaknuto = i === 0 || s.sat === 0;
-        return html`
-          <li class="sat">
+        const sadrzaj = html`
             <span class="sat__kad ${istaknuto ? 'sat__kad--jako' : ''} broj">${kad}</span>
             ${ikonaVremena(ikonaZaKod(s.kod, s.dan), 'sat__ikona')}
             <span class="sat__temp broj">${stepeni(s.temp)}</span>
             <span class="sat__kisa broj">
               ${s.kisaVjer >= PRAG_KISE ? html`${ikonaUi('kap', 'kap')}${Math.round(s.kisaVjer)}%` : ''}
             </span>
-            ${imaVjetra ? html`<span class="sat__vjetar broj">${vjetarSata(s)}</span>` : ''}
-          </li>
-        `;
+            ${imaVjetra ? html`<span class="sat__vjetar broj">${vjetarSata(s)}</span>` : ''}`;
+        return klik
+          ? html`<li class="sat-omot">
+              <button class="sat sat--dugme" type="button" data-akcija="sat" data-vrijeme="${s.vrijeme}" aria-haspopup="dialog"
+                aria-label="${kad}, ${stepeni(s.temp)}, detalji">${sadrzaj}</button>
+            </li>`
+          : html`<li class="sat">${sadrzaj}</li>`;
       })}
     </ul>
   `;
@@ -75,7 +80,35 @@ export function prikaziSate(p: Prognoza): Sirovo {
   return html`
     <section class="blok" aria-labelledby="sati-naslov">
       <h2 class="blok__naslov" id="sati-naslov">Narednih 24 sata</h2>
-      ${listaSati(sati, 'Narednih 24 sata')}
+      ${listaSati(sati, 'Narednih 24 sata', true)}
     </section>
+  `;
+}
+
+/** Naslov za detalje sata: "Sad", "Danas u 14h", "Sutra u 9h", "Utorak u 8h". */
+export function naslovSata(s: Sat, prvi: boolean, danas: string): string {
+  if (prvi) return 'Sad';
+  const sutra = new Date(Date.parse(`${danas}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  const dan = s.datum === danas ? 'Danas' : s.datum === sutra ? 'Sutra' : danKratko(s.datum);
+  return `${dan} u ${s.sat}h`;
+}
+
+/** Detalji jednog sata: rečenica pa činjenice (dodir na sat u satnoj prognozi). */
+export function satDetalji(s: Sat, lat: number, lon: number): Sirovo {
+  const kisa = s.kisaMm >= 0.1 ? `${String(Math.round(s.kisaMm * 10) / 10).replace('.', ',')} mm` : 'ne';
+  const red = (dt: string, dd: string): Sirovo => html`<div><dt>${dt}</dt><dd class="broj">${dd}</dd></div>`;
+  return html`
+    <div class="sat-detalji">
+      <p class="list__glavno">${stepeni(s.temp)}, ${opisVremena(s.kod).toLowerCase()}.</p>
+      <p class="list__detalj">${vjetarRecenica(s.vjetar, s.udari, s.smjer, jadranskiKraj(lat, lon))}.</p>
+      <dl class="cinjenice">
+        ${s.osjecaj !== undefined ? red('Osjećaj', stepeni(s.osjecaj)) : ''}
+        ${red('Vjetar', `${Math.round(s.vjetar)} km/h, udari ${Math.round(s.udari)}`)}
+        ${red('Kiša', s.kisaVjer >= PRAG_KISE ? `${kisa}, ${Math.round(s.kisaVjer)} %` : kisa)}
+        ${(s.snijegCm ?? 0) >= 0.1 ? red('Snijeg', `${String(Math.round(s.snijegCm! * 10) / 10).replace('.', ',')} cm`) : ''}
+        ${red('Vlaga', `${Math.round(s.vlaga)} %`)}
+        ${red('Oblačnost', `${Math.round(s.oblaci)} %`)}
+      </dl>
+    </div>
   `;
 }

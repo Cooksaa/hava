@@ -19,6 +19,7 @@ import { postaviNebo } from './pozadina';
 import { povuciZaOsvjezi } from './povuci';
 import { stvoriPretragu } from './pretraga';
 import { prikaziGradDetalje, prikaziPutujem } from './putujem';
+import { bihRecenica } from '../logic/bih';
 import { izaberiModel, prikaziDron, prikaziDronDetalje } from './dron';
 import {
   aktivnostDetalji,
@@ -35,7 +36,7 @@ import type { SatVrha, Vrh } from '../logic/planina';
 import { dohvatiZone, imaZone } from '../api/zone';
 import { zoneNaTacki, type Zona } from '../logic/zone';
 import { prikaziSada, prikaziSadaKostur } from './sada';
-import { prikaziSate } from './sati';
+import { naslovSata, narednaDvadesetCetiri, prikaziSate, satDetalji } from './sati';
 import { prikaziUpozorenja, upozorenjaDetalji } from './upozorenja';
 import { prikaziVes, prikaziVesDetalje } from './ves';
 import { kisaZaPrikaz, prikaziKisuSad } from './kisaSad';
@@ -451,7 +452,7 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
       }
     }
 
-    if (!prije || prije.gradovi !== s.gradovi) {
+    if (!prije || prije.gradovi !== s.gradovi || prije.bih !== s.bih) {
       iscrtajPutujem(s);
     }
 
@@ -498,7 +499,9 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
     }
   };
   function iscrtajPutujem(s: Stanje): void {
-    putujemEl.innerHTML = prikaziPutujem(gradoviZaPrikaz(s.gradovi), prikaziPut(put, s.mjesto)).html;
+    const sad = zaPrikaz(s)?.sada.vrijeme ?? new Date(Date.now() + 3600e3).toISOString().slice(0, 16);
+    const bih = s.bih ? bihRecenica(s.bih, sad) : null;
+    putujemEl.innerHTML = prikaziPutujem(gradoviZaPrikaz(s.gradovi), prikaziPut(put, s.mjesto), bih).html;
   }
   /** Službena upozorenja za regije kroz koje put prolazi, u vrijeme vožnje. */
   function upozorenjaNaPutu(p: StanjePuta): Upozorenje[] {
@@ -738,6 +741,15 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
         const grad = GRADOVI[i];
         const p = gradoviZaPrikaz(s.gradovi).prognoze[i];
         if (grad && p) list.otvori(grad.ime, prikaziGradDetalje(grad, p));
+        break;
+      }
+      case 'sat': {
+        const p = zaPrikaz(s);
+        if (!p) break;
+        const sati = narednaDvadesetCetiri(p);
+        const i = sati.findIndex((x) => x.vrijeme === cilj.dataset.vrijeme);
+        const sat = sati[i];
+        if (sat) list.otvori(naslovSata(sat, i === 0, p.sada.vrijeme.slice(0, 10)), satDetalji(sat, s.mjesto.lat, s.mjesto.lon));
         break;
       }
       case 'dron': {

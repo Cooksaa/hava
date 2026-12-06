@@ -31,6 +31,8 @@ import grmljavina from '@meteocons/svg-static/monochrome/thunderstorms-rain.svg?
 import grad from '@meteocons/svg-static/monochrome/thunderstorms-hail.svg?raw';
 
 import majica from '@phosphor-icons/core/assets/regular/t-shirt.svg?raw';
+import sunce from '@phosphor-icons/core/assets/regular/sun.svg?raw';
+import mjesec from '@phosphor-icons/core/assets/regular/moon.svg?raw';
 import auto from '@phosphor-icons/core/assets/regular/car-profile.svg?raw';
 import dron from '@phosphor-icons/core/assets/regular/drone.svg?raw';
 import lupa from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw';
@@ -76,6 +78,8 @@ const VRIJEME = {
 
 const UI = {
   majica,
+  sunce,
+  mjesec,
   auto,
   dron,
   lupa,

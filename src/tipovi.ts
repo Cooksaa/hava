@@ -11,6 +11,8 @@ export interface Sat {
   datum: string;
   sat: number;
   temp: number;
+  /** Kako se osjeća, °C. Starije spremljene prognoze ga nemaju. */
+  osjecaj?: number;
   /** Relativna vlaga, %. */
   vlaga: number;
   /** Vjerovatnoća padavina, %. */
@@ -39,6 +41,8 @@ export interface Dan {
   kisaVjerMax: number;
   kisaMm: number;
   vjetarMax: number;
+  /** Sati sunca (Open-Meteo sunshine_duration). Starije spremljene prognoze ga nemaju. */
+  sunceH?: number;
   izlazak: string;
   zalazak: string;
 }

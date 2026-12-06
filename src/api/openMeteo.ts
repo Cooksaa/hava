@@ -27,6 +27,7 @@ const REZERVA = 'best_match';
 /** Ove se uprosječe kad oba modela imaju podatak; ostale (smjer, dan/noć, kod) idu iz jednog. */
 const PROSJEK = new Set([
   'temperature_2m',
+  'apparent_temperature',
   'relative_humidity_2m',
   'precipitation',
   'snowfall',
@@ -37,6 +38,7 @@ const PROSJEK = new Set([
   'temperature_2m_min',
   'precipitation_sum',
   'wind_speed_10m_max',
+  'sunshine_duration',
 ]);
 
 const SADA = [
@@ -53,6 +55,7 @@ const SADA = [
 
 const PO_SATIMA = [
   'temperature_2m',
+  'apparent_temperature',
   'relative_humidity_2m',
   'precipitation_probability',
   'precipitation',
@@ -72,6 +75,7 @@ const PO_DANIMA = [
   'precipitation_probability_max',
   'precipitation_sum',
   'wind_speed_10m_max',
+  'sunshine_duration',
   'sunrise',
   'sunset',
 ].join(',');
@@ -97,6 +101,8 @@ export interface OmOdgovor {
   hourly: {
     time: string[];
     temperature_2m: Niz;
+    /** stariji odgovori (test, keš) ga nemaju */
+    apparent_temperature?: Niz;
     relative_humidity_2m: Niz;
     precipitation_probability: Niz;
     precipitation: Niz;
@@ -117,6 +123,8 @@ export interface OmOdgovor {
     precipitation_probability_max: Niz;
     precipitation_sum: Niz;
     wind_speed_10m_max: Niz;
+    /** sekunde sunca u danu; stariji odgovori ga nemaju */
+    sunshine_duration?: Niz;
     sunrise: string[];
     sunset: string[];
   };
@@ -249,6 +257,7 @@ export function uPrognozu(o: OmOdgovor): Prognoza {
     datum: vrijeme.slice(0, 10),
     sat: Number(vrijeme.slice(11, 13)),
     temp: broj(h.temperature_2m, i),
+    ...(h.apparent_temperature ? { osjecaj: broj(h.apparent_temperature, i) } : {}),
     vlaga: broj(h.relative_humidity_2m, i),
     kisaVjer: broj(h.precipitation_probability, i),
     kisaMm: broj(h.precipitation, i),
@@ -270,6 +279,7 @@ export function uPrognozu(o: OmOdgovor): Prognoza {
     kisaVjerMax: broj(d.precipitation_probability_max, i),
     kisaMm: broj(d.precipitation_sum, i),
     vjetarMax: broj(d.wind_speed_10m_max, i),
+    ...(d.sunshine_duration?.[i] != null ? { sunceH: Math.round(d.sunshine_duration[i]! / 3600) } : {}),
     izlazak: d.sunrise[i] ?? `${datum}T06:00`,
     zalazak: d.sunset[i] ?? `${datum}T18:00`,
   }));
@@ -334,9 +344,12 @@ export async function dohvatiPrognozu(mjesto: Koordinate, signal?: AbortSignal):
   return uPrognozu(spojiModele((await dohvati(adresa([mjesto], 7), signal)) as OmSirovo));
 }
 
-/** Više mjesta u jednom zahtjevu ("Pada li u…?"). Dva dana su dovoljna za narednih 12 sati. */
-export async function dohvatiPrognoze(mjesta: Koordinate[], signal?: AbortSignal): Promise<Prognoza[]> {
-  const odgovor = await dohvati(adresa(mjesta, 2), signal);
+/**
+ * Više mjesta u jednom zahtjevu. "Pada li u…?": dva dana su dovoljna za narednih 12 sati;
+ * rečenica za BiH traži 5 (sutra i promjena u naredna 4 dana).
+ */
+export async function dohvatiPrognoze(mjesta: Koordinate[], signal?: AbortSignal, dana = 2): Promise<Prognoza[]> {
+  const odgovor = await dohvati(adresa(mjesta, dana), signal);
   // Za jedno mjesto stiže objekt, za više niz.
   const lista = (Array.isArray(odgovor) ? odgovor : [odgovor]) as OmSirovo[];
   return lista.map((o) => uPrognozu(spojiModele(o)));
