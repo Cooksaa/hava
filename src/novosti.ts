@@ -7,6 +7,14 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.3.0',
+    stavke: [
+      'Havu možeš pitati i preko Ostrva na računaru: drži desni Ctrl i reci „Mogu li danas dići dron?“.',
+      'Pitanje o dronu za drugo mjesto („Mogu li dići dron u Mostaru?“) sad gleda vjetar na visini i za to mjesto.',
+      'Hava ima svoju stranicu: alemcoksa.com/aplikacije/hava. Odatle je možeš i preporučiti.',
+    ],
+  },
+  {
     verzija: '1.2.0',
     stavke: [
       'Hava odgovara na pitanja jednom rečenicom: „Mogu li danas dići dron?“, „Pada li u Čapljini?“, „Kad da palim mašinu?“. Za sada preko adrese, a uskoro i glasom.',

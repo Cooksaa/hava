@@ -3,9 +3,9 @@ import type { Korak } from './nowcast';
 /*
  * Kiša u naredna 2 sata, jednom rečenicom: "Kiša za ~25 min, traje ~40 min."
  *
- * Provjera unazad na radaru nad BiH (novembar 2026): sa pragom 40 %
- * pogađa ~80 % kiše za 10 min, ~60 % za 30 min, a za sat samo ~20 %. Zato poslije
- * sat vremena govorimo "moguća", a ne obećavamo.
+ * Provjera na radaru nad BiH (grana podaci, 18 provjera 28.11.–6.12.2026, prag 40 %):
+ * pogodi 87 % kiše za 10 min, 75 % za 30, 72 % za 60, a za 80 min 61 %; lažnih uzbuna
+ * ~20 %. Zato do sat vremena kažemo "kiša za ~25 min", a poslije toga samo "moguća".
  */
 
 export type VrstaKise = 'pada' | 'stize' | 'moguca' | 'suho';
