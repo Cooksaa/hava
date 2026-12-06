@@ -13,8 +13,8 @@ const mediji = `https://alemcoksa.com/wp-content/uploads/${mjesec}/`;
 const zajedno = {
   '{{STRANICA}}': 'https://alemcoksa.com/aplikacije/hava/',
   '{{PRIVATNOST}}': 'https://alemcoksa.com/aplikacije/hava/privatnost/',
-  // Od sljedećeg izdanja: https://github.com/Cooksaa/hava/releases/latest/download/Hava.apk
-  '{{APK}}': 'https://github.com/Cooksaa/hava/releases/latest',
+  // Hava.apk: isto što i Hava-X.apk u zadnjem izdanju (od 1.3.0), pa link uvijek daje zadnju verziju.
+  '{{APK}}': 'https://github.com/Cooksaa/hava/releases/latest/download/Hava.apk',
 };
 // Imena kakva je WordPress dao pri uploadu (ime iz naslova, veliko početno slovo): ID 204–209.
 const WP_IMENA = {
