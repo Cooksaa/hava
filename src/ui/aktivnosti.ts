@@ -4,6 +4,7 @@ import { najbliziVrh, presudaVrha, VRHOVI, type SatVrha, type Vrh } from '../log
 import type { Mjesto, Prognoza } from '../tipovi';
 import { html, type Sirovo } from './html';
 import { ikonaUi, type IkonaUi } from './ikone';
+import { stepeni } from '../tekst';
 
 /*
  * Aktivnosti ispod Putujem: dron (ui/dron.ts), prskanje, roštilj, planina.
@@ -187,7 +188,7 @@ export function aktivnostDetalji(id: IdAktivnosti, p: Prognoza, m: Mjesto, vrh: 
       <div class="dron-detalji" data-nivo="${NIVO[r.ocjena]}">
         <p class="list__glavno">${r.glavno}</p>
         <h3 class="list__podnaslov">${r.dan === 'danas' ? 'Večeras' : 'Sutra uveče'}, po satima</h3>
-        ${listaSati(r.sati, (i) => `${Math.round(r.sati[i]!.sat.temp)}°`)}
+        ${listaSati(r.sati, (i) => `${stepeni(r.sati[i]!.sat.temp)}`)}
       </div>
     `;
   }
@@ -208,7 +209,7 @@ export function aktivnostDetalji(id: IdAktivnosti, p: Prognoza, m: Mjesto, vrh: 
           ? html`
               <h3 class="list__podnaslov">${r.dan === 'danas' ? 'Danas' : 'Sutra'} na vrhu, po satima</h3>
               <p class="list__detalj">Temperatura i udari vjetra na ${vrh.vrh.visina} m.</p>
-              ${listaSati(r.sati, (i) => `${Math.round(r.sati[i]!.sat.temp)}° · ${Math.round(r.sati[i]!.sat.udari)}`)}
+              ${listaSati(r.sati, (i) => `${stepeni(r.sati[i]!.sat.temp)} · ${Math.round(r.sati[i]!.sat.udari)}`)}
             `
           : ''}
         <p class="list__detalj dron-napomena">

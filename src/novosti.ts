@@ -7,6 +7,15 @@ import type { Novost } from './logic/novosti';
  */
 export const NOVOSTI: Novost[] = [
   {
+    verzija: '1.6.0',
+    stavke: [
+      'Putujem i Planina sad koriste isti spoj dva modela kao početni ekran (ICON-2I i C-LAEF), pa je prognoza na putu i na vrhu preciznija.',
+      'Pitaj Havu zna više: „Kakvo je vrijeme u BiH?“, „Hoće li padati snijeg u Sarajevu?“, „Kakvo će biti vrijeme sutra u Mostaru?“',
+      'U 7 dana postotak kiše piše samo kad zaista pada nešto vrijedno spomena. Inače piše koliko će biti sunca.',
+      'Minus kod temperature izgleda isto svuda.',
+    ],
+  },
+  {
     verzija: '1.5.1',
     stavke: [
       'U detaljima sata piše koji vjetar puše (sjeverni, južni, jugoistočni…), u Hercegovini i bura ili jugo, i koliki su udari: „do 36 km/h, umjereni“.',

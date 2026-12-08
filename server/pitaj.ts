@@ -1,3 +1,4 @@
+import { dohvatiBih } from '../src/api/bih';
 import { dohvatiPrognozu } from '../src/api/openMeteo';
 import { dohvatiVrh } from '../src/api/planina';
 import { dohvatiVisine } from '../src/api/visina';
@@ -82,7 +83,8 @@ export default {
 
     const p = prepoznaj(q);
     const izUpita = mjestoIzUpita(u);
-    if (!p.mjesto && !izUpita && p.tema) {
+    // Cijela BiH ne treba mjesto.
+    if (!p.mjesto && !izUpita && p.tema && p.tema !== 'bih') {
       return json({ odgovor: 'Za koje mjesto? Npr. „Pada li u Mostaru?“', tema: p.tema, kada: p.kada, mjesto: null });
     }
     // Bez ikakvog mjesta ostaje samo nepoznato pitanje ("nisam razumio"), pa je svejedno koje.
@@ -98,6 +100,7 @@ export default {
       visine: (m) => dohvatiVisine(m, AbortSignal.timeout(8000)),
       zrak: (m) => dohvatiZrak(m, AbortSignal.timeout(8000)),
       vrh: (v) => dohvatiVrh(v, AbortSignal.timeout(8000)),
+      bih: () => dohvatiBih(AbortSignal.timeout(8000)),
       async upozorenja(m, sad) {
         if (m.bih === false) return [];
         const regija = regijaZa(m.lat, m.lon);

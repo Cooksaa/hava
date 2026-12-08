@@ -6,6 +6,7 @@ import { MJESTA } from '../mjesta';
 import type { Mjesto } from '../tipovi';
 import { html, type Sirovo } from './html';
 import { ikonaUi } from './ikone';
+import { stepeni } from '../tekst';
 
 /* Putujem: odredište, polazak i vrijeme duž puta (u kartici Putujem i u listu). */
 
@@ -136,7 +137,7 @@ export function prikaziPutDetalje(p: StanjePuta, od: Mjesto, imaMapu: boolean): 
                 ${i === 0 ? od.ime : i === tacke.length - 1 ? p.odrediste.ime : imeTacke(t, tacke[i - 1])}
               </span>
               <span class="put-tacke__uslov"><i aria-hidden="true"></i>${opisUslova(t.uslov)}</span>
-              <span class="put-tacke__temp">${Math.round(t.v.temp)}°</span>
+              <span class="put-tacke__temp">${stepeni(t.v.temp)}</span>
             </li>
           `
         )}

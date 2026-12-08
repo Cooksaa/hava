@@ -1,3 +1,4 @@
+import { dohvatiBih } from '../api/bih';
 import { dohvatiPrognozu } from '../api/openMeteo';
 import { dohvatiVrh } from '../api/planina';
 import { dohvatiRadar, type Radar } from '../api/radar';
@@ -24,6 +25,8 @@ export interface KontekstPitanja {
   visine: Map<string, Visina> | null;
   zrak: Zrak | null;
   upozorenja(m: Mjesto, sad: number): Upozorenje[];
+  /** Krajevi BiH ako su već učitani (state.bih). */
+  bih?: Map<string, Prognoza> | null;
 }
 
 export function odgovori(p: Pitanje, k: KontekstPitanja, sad = Date.now()): Promise<string> {
@@ -42,6 +45,7 @@ export function odgovori(p: Pitanje, k: KontekstPitanja, sad = Date.now()): Prom
       zrak: async (m, isto) => (isto ? k.zrak : dohvatiZrak(m)),
       vrh: dohvatiVrh,
       upozorenja: k.upozorenja,
+      bih: async () => k.bih ?? dohvatiBih(),
     },
     sad,
   );

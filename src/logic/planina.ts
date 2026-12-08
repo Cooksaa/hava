@@ -1,5 +1,6 @@
 import type { Ocjena } from './dron';
 import { jeGrmljavina, jePadavina, jeSnijeg } from './kodovi';
+import { stepeni } from '../tekst';
 
 /*
  * Planinarenje: prognoza za vrh, ne za grad u dolini.
@@ -64,8 +65,8 @@ export function ocijeniVrh(s: SatVrha): OcijenjenSatVrha {
   else if (s.udari >= 40) zuto.push(`udari ${Math.round(s.udari)} km/h`);
   if (s.kisaMm >= 4) crveno.push('jak pljusak');
   else if (s.kisaMm >= 0.3 || (jePadavina(s.kod) && !jeGrmljavina(s.kod))) zuto.push(jeSnijeg(s.kod) ? 'snijeg' : 'kiša');
-  if (s.osjecaj < -15) crveno.push(`osjećaj ${Math.round(s.osjecaj)}°`);
-  else if (s.temp < -5) zuto.push(`${Math.round(s.temp)}°`);
+  if (s.osjecaj < -15) crveno.push(`osjećaj ${stepeni(s.osjecaj)}`);
+  else if (s.temp < -5) zuto.push(`${stepeni(s.temp)}`);
   if (s.nisko >= 85) zuto.push('vrh u oblaku');
   const ocjena: Ocjena = crveno.length ? 'crveno' : zuto.length ? 'zuto' : 'zeleno';
   return { sat: s, ocjena, razlozi: crveno.length ? crveno : zuto };
@@ -103,7 +104,7 @@ export function presudaVrha(
     const kada = i === 0 ? 'danas' : 'sutra';
     const ime = vrh.planina;
     const podne = dan.find((s) => s.sat === 12) ?? dan[Math.floor(dan.length / 2)]!;
-    const temp = `na vrhu ${Math.round(podne.temp)}°`;
+    const temp = `na vrhu ${stepeni(podne.temp)}`;
     const grom = o.find((x) => x.razlozi.includes('grmljavina'));
     const dobro = (x: OcijenjenSatVrha): boolean => x.ocjena === 'zeleno';
     const z = o.findIndex(dobro);

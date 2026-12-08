@@ -66,3 +66,22 @@ describe('odgovori', () => {
     expect(await odgovori(prepoznaj('Ko je pobijedio?'), izvori())).toMatch(/^Nisam razumio pitanje\./);
   });
 });
+
+
+describe('nove teme', () => {
+  it('snijeg: nema ga u suhoj prognozi', async () => {
+    expect(await odgovori(prepoznaj('Hoće li padati snijeg?'), izvori())).toBe('Snijeg se ne očekuje u Mostaru u naredna 36 sati.');
+  });
+
+  it('opšte vrijeme: sad, raspon i kiša', async () => {
+    const o = await odgovori(prepoznaj('Kakvo je vrijeme?'), izvori());
+    expect(o).toMatch(/^U Mostaru sad −?\d+°, [^;]+; danas od .+ do .+, (suho|kiša|pada|snijeg)[^.]*\.$/);
+    expect(o.match(/Mostar/g)).toHaveLength(1);
+  });
+
+  it('cijela BiH: pita izvor krajeva', async () => {
+    const bih = vi.fn(async () => null);
+    expect(await odgovori(prepoznaj('Kakvo je vrijeme u BiH?'), izvori({ bih }))).toBe('Ne mogu doći do prognoze za cijelu BiH.');
+    expect(bih).toHaveBeenCalled();
+  });
+});

@@ -28,6 +28,16 @@ describe('prepoznaj', () => {
     expect(prepoznaj('Ima li neko upozorenje?').tema).toBe('upozorenja');
   });
 
+  it('snijeg, cijela BiH, opšte vrijeme', () => {
+    expect(prepoznaj('Hoće li padati snijeg u Sarajevu?')).toMatchObject({ tema: 'snijeg', mjesto: 'Sarajevo' });
+    expect(prepoznaj('sniježi li na Kupresu')).toMatchObject({ tema: 'snijeg', mjesto: 'Kupres' });
+    expect(prepoznaj('Kakvo je vrijeme u BiH?').tema).toBe('bih');
+    expect(prepoznaj('Hoće li sutra padati kiša u Bosni?')).toMatchObject({ tema: 'bih', kada: 'sutra' });
+    expect(prepoznaj('Kakvo je vrijeme u Mostaru?')).toMatchObject({ tema: 'vrijeme', mjesto: 'Mostar' });
+    // dron u BiH ostaje dron (za mjesto)
+    expect(prepoznaj('Mogu li dići dron u BiH?').tema).toBe('dron');
+  });
+
   it('nepoznato', () => {
     expect(prepoznaj('Ko je pobijedio sinoć?').tema).toBeNull();
   });

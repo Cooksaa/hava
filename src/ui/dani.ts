@@ -9,6 +9,13 @@ import { PRAG_KISE } from './sati';
  * Kišni dan pokazuje vjerovatnoću kiše, suh dan sate sunca (za veš i snimanje).
  */
 
+/**
+ * Kiša se pokazuje tek od pola milimetra za dan. Vjerovatnoća ide na najmanje 60 % čim
+ * model vidi 0,1 mm u ijednom satu (api/openMeteo.ts), pa bi dan s malo rosulje u 3h
+ * pisao "60 %" iako je danju suho, a rečenica za BiH kaže "suho".
+ */
+const KISA_DANA_MM = 0.5;
+
 export function prikaziDane(p: Prognoza): Sirovo {
   const dani = p.dani.slice(0, 7);
   if (!dani.length) return html``;
@@ -28,7 +35,7 @@ export function prikaziDane(p: Prognoza): Sirovo {
               <span class="dan__ime">${i === 0 ? 'Danas' : danKratko(d.datum)}</span>
               ${ikonaVremena(ikonaZaKod(d.kod, true), 'dan__ikona')}
               <span class="dan__kisa broj">
-                ${d.kisaVjerMax >= PRAG_KISE
+                ${d.kisaVjerMax >= PRAG_KISE && d.kisaMm >= KISA_DANA_MM
                   ? html`${ikonaUi('kap', 'kap')}${Math.round(d.kisaVjerMax)}%`
                   : d.sunceH
                     ? html`<span class="dan__sunce" aria-label="${d.sunceH} h sunca">${ikonaUi('sunce', 'sunce')}${d.sunceH} h</span>`

@@ -39,7 +39,11 @@ const PROSJEK = new Set([
   'precipitation_sum',
   'wind_speed_10m_max',
   'sunshine_duration',
+  'cloud_cover_low',
 ]);
+
+/** Glavni i drugi model, za upite koji spajaju samo njih (put, planina). */
+export const MODELI_DETALJNI = `${GLAVNI},${DRUGI}`;
 
 const SADA = [
   'temperature_2m',
@@ -163,7 +167,12 @@ function kodZaProsjek(a: number, b: number, mokro: boolean): number {
   return a;
 }
 
-function spojiDio(dio: Record<string, unknown[]>, imena: string[], kisa: string): Record<string, unknown[]> {
+/**
+ * Kolone svih modela u jednu: prosjek ICON-2I i C-LAEF gdje su oba (PROSJEK), inače ICON-2I,
+ * inače best_match; šifra vremena usklađena s prosječnom kišom (kolona `kisa`).
+ * Koriste je i Putujem (api/put.ts) i Planina (api/planina.ts).
+ */
+export function spojiKolone(dio: Record<string, unknown[]>, imena: string[], kisa: string): Record<string, unknown[]> {
   const vrijeme = dio.time ?? [];
   const izlaz: Record<string, unknown[]> = { time: vrijeme };
   const kolone = (ime: string) => [GLAVNI, DRUGI, REZERVA].map((m) => kolona(dio, ime, m) as Niz | undefined);
@@ -195,8 +204,8 @@ function spojiDio(dio: Record<string, unknown[]>, imena: string[], kisa: string)
  * inače best_match.
  */
 export function spojiModele(o: OmSirovo): OmOdgovor {
-  const hourly = spojiDio(o.hourly, PO_SATIMA.split(','), 'precipitation');
-  const daily = spojiDio(o.daily, PO_DANIMA.split(','), 'precipitation_sum');
+  const hourly = spojiKolone(o.hourly, PO_SATIMA.split(','), 'precipitation');
+  const daily = spojiKolone(o.daily, PO_DANIMA.split(','), 'precipitation_sum');
 
   const mmGlavni = kolona(o.hourly, 'precipitation', GLAVNI) as Niz | undefined;
   if (mmGlavni) {

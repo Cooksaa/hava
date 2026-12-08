@@ -15,8 +15,7 @@ import type { Visina } from './logic/dron';
 import type { Zrak } from './logic/zrak';
 import type { Prosjek } from './logic/prosjek';
 import type { Ansambl } from './logic/snijeg';
-import { KRAJEVI } from './logic/bih';
-import { MJESTA } from './mjesta';
+import { dohvatiBih } from './api/bih';
 import { GRADOVI } from './config';
 import type { Mjesto, Prognoza } from './tipovi';
 
@@ -151,9 +150,8 @@ export function stvoriSkladiste(pocetnoMjesto: Mjesto): Skladiste {
   async function gradovi(): Promise<void> {
     postavi({ gradovi: { ...stanje.gradovi, status: 'ucitava' } });
     // Krajevi BiH, paralelno; bez njih samo nema rečenice za BiH.
-    const mjestaBih = KRAJEVI.flatMap((k) => k.mjesta).flatMap((ime) => MJESTA.filter((m) => m.ime === ime));
-    void dohvatiPrognoze(mjestaBih, undefined, 5)
-      .then((p) => postavi({ bih: new Map(mjestaBih.map((m, i) => [m.ime, p[i]!])) }))
+    void dohvatiBih()
+      .then((bih) => postavi({ bih }))
       .catch(() => {});
     try {
       const prognoze = await dohvatiPrognoze(GRADOVI);

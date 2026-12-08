@@ -1,4 +1,5 @@
 import type { Sat } from '../tipovi';
+import { stepeni } from '../tekst';
 
 /*
  * Dron: može li se danas dići, sat po sat.
@@ -128,7 +129,7 @@ export function ocijeniSat(sat: Sat, v: Visina | undefined, model: ModelDrona): 
   else if (ROSULJA(sat.kod) || sat.kisaVjer >= 40) zuto.push(ROSULJA(sat.kod) ? 'rosulja' : 'moguća kiša');
   if (MAGLA(sat.kod)) zuto.push('magla');
 
-  if (sat.temp < -10 || sat.temp > 40) crveno.push(`${Math.round(sat.temp)}°`);
+  if (sat.temp < -10 || sat.temp > 40) crveno.push(`${stepeni(sat.temp)}`);
   else if (sat.temp < 0) zuto.push('mraz, baterija slabije drži');
 
   const kp = v?.kp;

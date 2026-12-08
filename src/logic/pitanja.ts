@@ -14,7 +14,12 @@ export type Tema =
   | 'temperatura'
   | 'vjetar'
   | 'zrak'
-  | 'upozorenja';
+  | 'upozorenja'
+  | 'snijeg'
+  /** cijela BiH (logic/bih.ts) */
+  | 'bih'
+  /** opšte: "Kakvo je vrijeme u Mostaru?" */
+  | 'vrijeme';
 
 export interface Pitanje {
   tema: Tema | null;
@@ -94,13 +99,21 @@ const TEME: [Tema, RegExp][] = [
   ['upozorenja', /\bupozoren|\balarm|\bnevrijem|\bnarandzast|\bcrven/],
   ['zrak', /\bzrak|\bsmog|\bzagadj|\bpm/],
   ['vjetar', /\bvjetar|\bvjetr|\bpuse|\bbura\b|\bburu\b|\bjugo\b/],
+  ['snijeg', /\bsnijeg|\bsnijega|\bsnjeg|\bsnijezi|\bsnijezit|\bmecav/],
   ['temperatura', /\btemperatur|\bstepen|\bhladno|\btoplo|\bkoliko je\b/],
-  ['kisa', /\bkis|\bpada|\bpadati|\bkisobran|\bpljus|\bsnijeg/],
+  ['kisa', /\bkis|\bpada|\bpadati|\bkisobran|\bpljus/],
+  ['vrijeme', /\bvrijeme\b|\bvremena\b|\bprognoz/],
 ];
+
+/** Pitanje za cijelu zemlju: "u BiH", "u Bosni", "u cijeloj zemlji". */
+const BIH = /\bbih\b|\bbosn|\bcijeloj zemlji|\bu drzavi/;
+/** Ove teme za cijelu BiH odgovara rečenica za BiH (ostale ostaju za mjesto). */
+const OPSTE: (Tema | null)[] = [null, 'kisa', 'snijeg', 'temperatura', 'vrijeme'];
 
 export function prepoznaj(tekst: string): Pitanje {
   const n = normalizuj(tekst);
-  const tema = TEME.find(([, r]) => r.test(n))?.[0] ?? null;
+  const prva = TEME.find(([, r]) => r.test(n))?.[0] ?? null;
+  const tema: Tema | null = BIH.test(n) && OPSTE.includes(prva) ? 'bih' : prva;
   const kada = /\bsutra/.test(n) ? 'sutra' : /\bdanas|\buvece|\bvecer|\bsad\b|\bsada\b/.test(n) ? 'danas' : null;
 
   // Mjesto: najduže poklapanje imena ili lokativa ("banjoj luci" prije "luci").

@@ -564,6 +564,7 @@ export function pokreniApp(korijen: HTMLElement, skladiste: Skladiste): Aplikaci
       visine: s.visine,
       zrak: s.zrak,
       upozorenja: upozorenjaZaMjesto,
+      bih: s.bih,
     });
     list.otvori(tekst.trim().replace(/^./, (c) => c.toUpperCase()), html`<p class="list__glavno">${odg}</p>`);
     return odg;

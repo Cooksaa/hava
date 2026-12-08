@@ -9,7 +9,10 @@ import { procijeniVes } from './ves';
 import { jadranskiKraj, vjetarRecenica } from './vjetar';
 import { zrakSad, type Zrak } from './zrak';
 import { MJESTA } from '../mjesta';
-import { kisaRecenica, stepeni, vesRecenica } from '../tekst';
+import { kisaKratko, kisaRecenica, opisVremena, stepeni, vesRecenica } from '../tekst';
+import { bihRecenica } from './bih';
+import { lokalno } from './sarajevo';
+import { snijeg } from './snijeg';
 import type { Mjesto, Prognoza } from '../tipovi';
 
 /*
@@ -32,6 +35,8 @@ export interface Izvori {
   zrak(m: Mjesto, isto: boolean): Promise<Zrak | null>;
   vrh(v: Vrh): Promise<SatVrha[]>;
   upozorenja(m: Mjesto, sad: number): Upozorenje[] | Promise<Upozorenje[]>;
+  /** Prognoze za 7 mjesta po krajevima (logic/bih.ts); null kad ne stignu. */
+  bih?(): Promise<Map<string, Prognoza> | null>;
 }
 
 export const PRIMJERI = 'Pitaj npr. „Mogu li danas dići dron?“, „Pada li u Čapljini?“ ili „Kad da palim mašinu?“';
@@ -65,6 +70,14 @@ export async function odgovori(p: Pitanje, k: Izvori, sad = Date.now()): Promise
     const u0 = lista[0]!;
     const jos = lista.length > 1 ? ` Još: ${lista.slice(1).map((x) => x.vrsta).join(', ')}.` : '';
     return `${nivoIme(u0.nivo)} upozorenje za ${u0.vrsta} (${u0.regija}), ${kadRecenica(u0, sad)}.${jos}`;
+  }
+
+  if (p.tema === 'bih') {
+    const po = await (k.bih?.() ?? Promise.resolve(null)).catch(() => null);
+    const l = lokalno(sad);
+    const dva = (n: number): string => String(n).padStart(2, '0');
+    const r = po ? bihRecenica(po, `${l.datum}T${dva(l.sat)}:${dva(l.minut)}`) : null;
+    return r ?? 'Ne mogu doći do prognoze za cijelu BiH.';
   }
 
   let pr: Prognoza | null = isto ? k.prognoza : null;
@@ -120,6 +133,17 @@ export async function odgovori(p: Pitanje, k: Izvori, sad = Date.now()): Promise
       const d = pr.dani[sutra ? 1 : 0];
       if (sutra && d) return `Sutra ${uMalo} od ${stepeni(d.tMin)} do ${stepeni(d.tMax)}.`;
       return `${u} sad ${stepeni(pr.sada.temp)}${d ? `, danas od ${stepeni(Math.min(d.tMin, pr.sada.temp))} do ${stepeni(Math.max(d.tMax, pr.sada.temp))}` : ''}.`;
+    }
+    case 'snijeg': {
+      const sn = snijeg(pr.sati, pr.sada.vrijeme);
+      return sn ? `${u}: ${malo(sn.recenica)}` : `Snijeg se ne očekuje ${uMalo} u naredna 36 sati.`;
+    }
+    case 'vrijeme': {
+      const d = pr.dani[sutra ? 1 : 0];
+      if (sutra && d) return `Sutra ${uMalo} od ${stepeni(d.tMin)} do ${stepeni(d.tMax)}, ${opisVremena(d.kod).toLowerCase()}.`;
+      // "U Mostaru sad 5°, vedro; danas od 0° do 8°, suho." (mjesto samo jednom)
+      const raspon = d ? `; danas od ${stepeni(Math.min(d.tMin, pr.sada.temp))} do ${stepeni(Math.max(d.tMax, pr.sada.temp))}` : '';
+      return `${u} sad ${stepeni(pr.sada.temp)}, ${opisVremena(pr.sada.kod).toLowerCase()}${raspon}, ${kisaKratko(procijeniKisu(pr))}.`;
     }
     case 'vjetar': {
       const s = pr.sada;

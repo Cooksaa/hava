@@ -1,6 +1,7 @@
 import { najblize, tackeNaRuti, uslov, type TackaPuta, type TackaRute, type VrijemeTacke } from '../logic/put';
 import { MJESTA } from '../mjesta';
 import type { Mjesto } from '../tipovi';
+import { MODELI_DETALJNI, spojiKolone } from './openMeteo';
 
 /*
  * Putujem: ruta i vrijeme duž nje.
@@ -12,6 +13,7 @@ import type { Mjesto } from '../tipovi';
 
 const OSRM = 'https://router.project-osrm.org/route/v1/driving';
 const PROGNOZA = 'https://api.open-meteo.com/v1/forecast';
+const VARIJABLE_PUTA = 'temperature_2m,precipitation,weather_code,wind_gusts_10m';
 
 export interface Ruta {
   /** [lon, lat] */
@@ -60,8 +62,8 @@ export async function vrijemeNaRuti(ruta: Ruta, polazak: number, signal?: AbortS
   const p = new URLSearchParams({
     latitude: t.map((x) => x.lat.toFixed(3)).join(','),
     longitude: t.map((x) => x.lon.toFixed(3)).join(','),
-    hourly: 'temperature_2m,precipitation,weather_code,wind_gusts_10m',
-    models: 'italia_meteo_arpae_icon_2i',
+    hourly: VARIJABLE_PUTA,
+    models: MODELI_DETALJNI,
     forecast_days: '3',
     timeformat: 'unixtime',
     timezone: 'GMT',
@@ -70,16 +72,12 @@ export async function vrijemeNaRuti(ruta: Ruta, polazak: number, signal?: AbortS
   const o = await fetch(`${PROGNOZA}?${p}`, { signal });
   if (!o.ok) throw new Error(`prognoza ${o.status}`);
   const j = (await o.json()) as unknown;
-  type H = {
-    hourly?: {
-      time: number[];
-      temperature_2m: (number | null)[];
-      precipitation: (number | null)[];
-      weather_code: (number | null)[];
-      wind_gusts_10m: (number | null)[];
-    };
-  };
-  const lista = (Array.isArray(j) ? j : [j]) as H[];
+  type Niz = (number | null)[];
+  type H = { time: number[]; temperature_2m: Niz; precipitation: Niz; weather_code: Niz; wind_gusts_10m: Niz };
+  // Prosjek ICON-2I i C-LAEF po tački (kao glavna prognoza); van C-LAEF-a ostaje ICON-2I.
+  const lista = ((Array.isArray(j) ? j : [j]) as { hourly?: Record<string, unknown[]> }[]).map((o) =>
+    o.hourly?.time ? { hourly: spojiKolone(o.hourly, VARIJABLE_PUTA.split(','), 'precipitation') as unknown as H } : {},
+  ) as { hourly?: H }[];
 
   return t.map((x, i) => {
     const kad = polazak + x.min * 60_000;

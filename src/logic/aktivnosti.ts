@@ -1,6 +1,7 @@
 import type { Ocjena } from './dron';
 import { jeGrmljavina, jePadavina } from './kodovi';
 import type { Prognoza, Sat } from '../tipovi';
+import { stepeni } from '../tekst';
 
 /*
  * Aktivnosti: prskanje i roštilj (planina je u logic/planina.ts).
@@ -53,9 +54,9 @@ export function ocijeniPrskanje(sati: Sat[], i: number): OcijenjenSat {
   else if (kisaZa > 0 && kisaZa <= 2) crveno.push(`kiša za ${kisaZa} h`);
   else if (kisaZa > 2) zuto.push(`kiša za ${kisaZa} h`);
 
-  if (s.temp > 30) crveno.push(`${Math.round(s.temp)}°, isparava`);
-  else if (s.temp > 25) zuto.push(`${Math.round(s.temp)}°, bolje predveče`);
-  else if (s.temp < 8) zuto.push(`${Math.round(s.temp)}°, hladno`);
+  if (s.temp > 30) crveno.push(`${stepeni(s.temp)}, isparava`);
+  else if (s.temp > 25) zuto.push(`${stepeni(s.temp)}, bolje predveče`);
+  else if (s.temp < 8) zuto.push(`${stepeni(s.temp)}, hladno`);
   return { sat: s, ocjena: ocjena(crveno, zuto), razlozi: crveno.length ? crveno : zuto };
 }
 
@@ -126,8 +127,8 @@ export function ocijeniRostilj(s: Sat): OcijenjenSat {
   else if (s.kisaVjer >= 30) zuto.push('moguća kiša');
   if (s.udari > 45) crveno.push(`udari ${Math.round(s.udari)} km/h`);
   else if (s.vjetar > 20 || s.udari > 35) zuto.push('puše');
-  if (s.temp < 8) crveno.push(`${Math.round(s.temp)}°, hladno`);
-  else if (s.temp < 15) zuto.push(`${Math.round(s.temp)}°, ponesi jaknu`);
+  if (s.temp < 8) crveno.push(`${stepeni(s.temp)}, hladno`);
+  else if (s.temp < 15) zuto.push(`${stepeni(s.temp)}, ponesi jaknu`);
   return { sat: s, ocjena: ocjena(crveno, zuto), razlozi: crveno.length ? crveno : zuto };
 }
 
